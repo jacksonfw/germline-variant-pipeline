@@ -1,0 +1,61 @@
+# ─────────────────────────────────────────────────────────────
+# Germline Variant Calling Pipeline — Configuration
+# ─────────────────────────────────────────────────────────────
+
+# ── Tool paths ────────────────────────────────────────────────
+# If tools are on your PATH (i.e. inside the conda env) leave these as-is.
+# If you installed tools to a custom prefix, update these paths.
+tools:
+  fastqc:    "fastqc"
+  bwa:       "bwa"
+  samtools:  "samtools"
+  picard:    "picard"       # conda installs a wrapper script called "picard"
+  gatk:      "gatk"
+
+# ── Reference genome ──────────────────────────────────────────
+# GRCh38 (hg38) primary assembly from NCBI.
+# The download_test_data.py script will fetch a small chr20 slice
+# and place it here.  Full pipeline users should point to the
+# whole-genome FASTA + its BWA index files.
+reference:
+  fasta:    "data/reference/chr20_GRCh38.fa"
+
+# ── GATK Bundle resources (for BQSR) ──────────────────────────
+# Download instructions are printed by download_test_data.py.
+# For the test run we skip BQSR known-sites (use --skip-bqsr flag).
+known_sites:
+  dbsnp:    "data/reference/dbsnp_146.hg38.vcf.gz"           # required for BQSR
+  mills:    "data/reference/Mills_and_1000G_gold_standard.indels.hg38.vcf.gz"
+
+# ── Samples ───────────────────────────────────────────────────
+# Key = sample name used throughout the pipeline
+# read1 / read2 = paths to paired-end FASTQ files
+# read_group fields are embedded in the BAM header (required by GATK)
+samples:
+  NA12878:
+    read1:      "data/fastq/NA12878_chr20_R1.fastq.gz"
+    read2:      "data/fastq/NA12878_chr20_R2.fastq.gz"
+    # NOTE: these are the chr20:1-5Mb slice downloaded by download_test_data.py
+    read_group:
+      ID:   "NA12878.chr20"
+      SM:   "NA12878"          # Sample name
+      LB:   "lib1"             # Library ID
+      PL:   "ILLUMINA"         # Platform
+      PU:   "unit1"            # Platform unit
+
+# ── Pipeline parameters ───────────────────────────────────────
+params:
+  threads: 4                   # CPU threads for BWA / samtools
+  bwa_extra: "-K 100000000"    # reproducible chunking for BWA
+  haplotype_caller:
+    emit_ref_confidence: "GVCF" # produces a .g.vcf for joint genotyping
+    java_opts: "-Xmx8g"
+
+# ── Output directories ────────────────────────────────────────
+dirs:
+  fastqc:   "results/fastqc"
+  aligned:  "results/aligned"
+  dedup:    "results/dedup"
+  bqsr:     "results/bqsr"
+  vcf:      "results/vcf"
+  logs:     "logs"
